@@ -39,11 +39,11 @@ export class Tabs {
 
     this.#element = element;
     this.#settings = resolveOptions(resolveOptions(defaults, Tabs.defaults), options);
-    matchMedia('(prefers-reduced-motion: reduce)').matches &&
-      Object.assign(this.#settings.animation, {
-        content: { duration: 0 },
-        indicator: { duration: 0 },
-      });
+
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.#settings.animation.duration = 0;
+    }
+
     const { list, tab, indicator, content, panel } = this.#settings.selector;
     const NOT_NESTED = `:not(:scope ${panel} *)`;
     this.#listElements = [...this.#element.querySelectorAll<HTMLElement>(`${list}${NOT_NESTED}`)];
