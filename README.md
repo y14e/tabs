@@ -38,8 +38,8 @@ new Tabs(element, options);
 ```ts
 interface TabsOptions {
   animation: {
-    duration: number;     // ms (default: 300)
-    easing: string;       // <easing-function> (default: 'ease')
+    duration: number;       // ms (default: 300)
+    easing: string;         // <easing-function> (default: 'ease')
   };
   avoidDuplicates: boolean; // default: false
   manual: boolean;          // default: false
