@@ -150,16 +150,6 @@ export class Tabs {
       this.#animation.cancel();
     }
 
-    if (!force) {
-      await Promise.all(
-        this.#panelElements.map((p) => this.#bindings.get(p)?.animation?.finished.catch(() => {})),
-      );
-    }
-
-    for (const panel of this.#panelElements) {
-      this.#bindings.get(panel)?.animation?.cancel();
-    }
-
     this.#onContentAnimationFinish();
     this.#animationController?.abort();
     this.#animationController = null;
@@ -350,7 +340,6 @@ export class Tabs {
     this.#element.setAttribute('data-tabs-animating', '');
     const { style } = this.#contentElement;
     style.setProperty('overflow', 'clip');
-    const { crossfade, fade } = this.#settings.animation.content;
     const panel = this.#bindings.get(tab)?.panel;
 
     if (!panel) {
@@ -359,12 +348,8 @@ export class Tabs {
 
     for (const p of this.#panelElements) {
       const { style } = p;
-
-      if (fade) {
-        style.setProperty('content-visibility', 'visible');
-        style.setProperty('opacity', !p.hidden ? '1' : '0');
-      }
-
+      style.setProperty('content-visibility', 'visible');
+      style.setProperty('opacity', !p.hidden ? '1' : '0');
       p === panel && !this.#hasFocusable(p)
         ? p.setAttribute('tabindex', '0')
         : p.removeAttribute('tabindex');
@@ -381,7 +366,7 @@ export class Tabs {
 
     // Content
     this.#animation?.cancel();
-    const { duration, easing } = this.#settings.animation.content;
+    const { duration, easing } = this.#settings.animation;
     const animation = this.#contentElement.animate(
       { blockSize: [`${size}px`, getComputedStyle(panel).getPropertyValue('block-size')] },
       { duration: !isMatch ? duration : 0, easing: easing },
@@ -411,53 +396,12 @@ export class Tabs {
 
     // Panel
     for (const p of this.#panelElements) {
-      const binding = this.#bindings.get(p);
-
-      if (!binding) {
-        return;
-      }
-
-      const opacity = getComputedStyle(p).getPropertyValue('opacity');
-      binding.animation?.cancel();
-      const isSelected = p === panel;
-      const animation = p.animate(
-        {
-          opacity:
-            crossfade || !fade
-              ? isSelected
-                ? [opacity, '1']
-                : [opacity, '0']
-              : isSelected
-                ? [opacity, opacity, '1']
-                : [opacity, '0', '0'],
-        },
-        {
-          duration:
-            !isMatch && fade
-              ? this.#settings.animation.content.duration * (crossfade ? 1 : 1.5)
-              : 0,
-          easing: 'ease',
-        },
-      );
-      binding.animation = animation;
-
-      const cleanup = (): void => {
-        if (binding.animation === animation) {
-          binding.animation = null;
-        }
-      };
-
-      this.#animationController = new AbortController();
-      const { signal } = this.#animationController;
-
-      ['cancel', 'finish'].forEach((event) => {
-        animation.addEventListener(event, cleanup, { once: true, signal });
-      });
+      p.style.setProperty('opacity', p === panel ? '1' : '0');
     }
   }
 
   #createBinding(tabs: ReadonlyArray<HTMLElement>, panel: HTMLElement): Binding {
-    return { animation: null, panel, tabs };
+    return { panel, tabs };
   }
 
   #hasFocusable(container: HTMLElement): boolean {

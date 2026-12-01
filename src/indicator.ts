@@ -2,7 +2,6 @@ import type { TabsOptions as Options } from './types';
 
 export class Indicator {
   #element: HTMLElement;
-  #settings: Options;
   #listElement: HTMLElement | null = null;
   #animation: Animation | null = null;
   #resizeObserver: ResizeObserver | null = null;
@@ -10,7 +9,6 @@ export class Indicator {
 
   constructor(element: HTMLElement, settings: Options) {
     this.#element = element;
-    this.#settings = settings;
     this.#listElement = element.closest(settings.selector.list);
 
     if (!this.#listElement) {
@@ -36,8 +34,8 @@ export class Indicator {
     }
 
     const isHorizontal = this.#listElement.ariaOrientation !== 'vertical';
-    const position = `inset${isHorizontal ? 'Inline' : 'Block'}Start`;
-    const size = `${isHorizontal ? 'inline' : 'block'}Size`;
+    const position = `inset-${isHorizontal ? 'inline' : 'block'}-start`;
+    const size = `${isHorizontal ? 'inline' : 'block'}-size`;
     const tab = this.#listElement.querySelector('[aria-selected="true"]');
 
     if (!tab) {
@@ -46,14 +44,9 @@ export class Indicator {
 
     const { x: tx, y: ty, width: tw, height: th } = tab.getBoundingClientRect();
     const { x: lx, y: ly } = this.#listElement.getBoundingClientRect();
-    const { duration, easing } = this.#settings.animation.indicator;
-    this.#animation = this.#element.animate(
-      {
-        [position]: `${isHorizontal ? tx - lx : ty - ly}px`,
-        [size]: `${isHorizontal ? tw : th}px`,
-      },
-      { duration, easing, fill: 'forwards' },
-    );
+    const { style } = this.#element;
+    style.setProperty(position, `${isHorizontal ? tx - lx : ty - ly}px`);
+    style.setProperty(size, `${isHorizontal ? tw : th}px`);
   };
 
   async destroy(force = false): Promise<void> {

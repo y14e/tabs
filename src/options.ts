@@ -11,72 +11,28 @@ export function resolveOptions(defaults: Options, source: Partial<Options>): Opt
   const merged = {
     ...defaults,
     ...source,
-    animation: {
-      content: {
-        ...defaults.animation.content,
-        ...(source.animation?.content ?? {}),
-      },
-      indicator: {
-        ...defaults.animation.indicator,
-        ...(source.animation?.indicator ?? {}),
-      },
-    },
+    animation: { ...defaults.animation, ...(source.animation ?? {}) },
     selector: { ...defaults.selector, ...(source.selector ?? {}) },
   };
-  const animation = merged.animation;
-  const mergedContentAnimation = animation.content;
-  const defaultContentAnimation = defaults.animation.content;
+  const mergedAnimation = merged.animation;
+  const duration = mergedAnimation.duration;
+  const defaultAnimation = defaults.animation;
 
-  if (typeof mergedContentAnimation.crossfade !== 'boolean') {
-    const crossfade = defaultContentAnimation.crossfade;
-    console.warn(`Invalid content animation crossfade option. Fallback: ${crossfade}.`);
-    mergedContentAnimation.crossfade = crossfade;
+  if (typeof duration !== 'number' || Number.isNaN(duration)) {
+    const duration = defaultAnimation.duration;
+    console.warn(`Invalid animation duration. Fallback: ${duration} (ms).`);
+    mergedAnimation.duration = duration;
   }
 
-  const contentDuration = mergedContentAnimation.duration;
-
-  if (typeof contentDuration !== 'number' || Number.isNaN(contentDuration)) {
-    const duration = defaultContentAnimation.duration;
-    console.warn(`Invalid content animation duration. Fallback: ${duration} (ms).`);
-    mergedContentAnimation.duration = duration;
+  if (duration < 0) {
+    console.warn('Invalid animation duration. Fallback: 0 (ms).');
+    mergedAnimation.duration = 0;
   }
 
-  if (contentDuration < 0) {
-    console.warn('Invalid content animation duration. Fallback: 0 (ms).');
-    mergedContentAnimation.duration = 0;
-  }
-
-  if (!CSS.supports('animation-timing-function', mergedContentAnimation.easing)) {
-    const easing = defaultContentAnimation.easing;
-    console.warn(`Invalid content animation easing. Fallback: '${easing}'.`);
-    mergedContentAnimation.easing = easing;
-  }
-
-  if (typeof mergedContentAnimation.fade !== 'boolean') {
-    const fade = defaultContentAnimation.fade;
-    console.warn(`Invalid content animation fade option. Fallback: ${fade}.`);
-    mergedContentAnimation.fade = fade;
-  }
-
-  const mergedIndicatorAnimation = animation.indicator;
-  const indicatorDuration = mergedIndicatorAnimation.duration;
-  const defaultIndicatorAnimation = defaults.animation.indicator;
-
-  if (typeof indicatorDuration !== 'number' || Number.isNaN(indicatorDuration)) {
-    const duration = defaultIndicatorAnimation.duration;
-    console.warn(`Invalid indicator animation duration. Fallback: ${duration} (ms).`);
-    mergedIndicatorAnimation.duration = duration;
-  }
-
-  if (indicatorDuration < 0) {
-    console.warn('Invalid indicator animation duration. Fallback: 0 (ms).');
-    mergedIndicatorAnimation.duration = 0;
-  }
-
-  if (!CSS.supports('animation-timing-function', mergedIndicatorAnimation.easing)) {
-    const easing = defaultIndicatorAnimation.easing;
-    console.warn(`Invalid indicator animation easing. Fallback: '${easing}'.`);
-    mergedIndicatorAnimation.easing = easing;
+  if (!CSS.supports('animation-timing-function', mergedAnimation.easing)) {
+    const easing = defaultAnimation.easing;
+    console.warn(`Invalid animation easing. Fallback: '${easing}'.`);
+    mergedAnimation.easing = easing;
   }
 
   if (typeof merged.avoidDuplicates !== 'boolean') {

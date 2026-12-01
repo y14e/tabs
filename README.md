@@ -38,16 +38,8 @@ new Tabs(element, options);
 ```ts
 interface TabsOptions {
   animation: {
-    content: {
-      crossfade: boolean;   // default: true
-      duration: number;     // ms (default: 300)
-      easing: string;       // <easing-function> (default: 'ease')
-      fade: boolean;        // default: true
-    };
-    indicator: {
-      duration: number;     // ms (default: 300)
-      easing: string;       // <easing-function> (default: 'ease')
-    };
+    duration: number;     // ms (default: 300)
+    easing: string;       // <easing-function> (default: 'ease')
   };
   avoidDuplicates: boolean; // default: false
   manual: boolean;          // default: false
@@ -74,10 +66,7 @@ import { Tabs } from '@y14e/tabs';
 
 Tabs.defaults = {
   animation: {
-    content: {
-      crossfade: false,
-      duration: 1000,
-    },
+    duration: 1000,
   },
   manual: true,
 };

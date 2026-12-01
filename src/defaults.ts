@@ -2,16 +2,8 @@ import type { TabsOptions as Options } from './types';
 
 export const defaults = {
   animation: {
-    content: {
-      crossfade: true,
-      duration: 300,
-      easing: 'ease',
-      fade: true,
-    },
-    indicator: {
-      duration: 300,
-      easing: 'ease',
-    },
+    duration: 300,
+    easing: 'ease',
   },
   avoidDuplicates: false,
   manual: false,

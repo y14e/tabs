@@ -1,15 +1,7 @@
 export interface TabsOptions {
   animation: {
-    content: {
-      crossfade: boolean;
-      duration: number;
-      easing: string;
-      fade: boolean;
-    };
-    indicator: {
-      duration: number;
-      easing: string;
-    };
+    duration: number;
+    easing: string;
   };
   avoidDuplicates: boolean;
   manual: boolean;
@@ -23,7 +15,6 @@ export interface TabsOptions {
 }
 
 export type Binding = {
-  animation: Animation | null;
   panel: HTMLElement;
   tabs: ReadonlyArray<HTMLElement>;
 };
