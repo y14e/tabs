@@ -203,13 +203,13 @@ export class Tabs {
 
       panel.id ||= `tabs-panel-${id}`;
       addAttributeToken(tab, 'aria-controls', panel.id);
-      !tab.hasAttribute('aria-selected') && tab.setAttribute('aria-selected', 'false');
+      tab.hasAttribute('aria-selected') || tab.setAttribute('aria-selected', 'false');
       tab.id ||= `tabs-tab-${id}`;
       tab.setAttribute('role', 'tab');
-      !this.#isFocusable(tab) && tab.style.setProperty('pointer-events', 'none');
+      this.#isFocusable(tab) || tab.style.setProperty('pointer-events', 'none');
       tab.addEventListener('click', this.#onTabClick, { signal });
       tab.addEventListener('focus', this.#onTabFocus, { signal });
-      !manual && tab.addEventListener('mousedown', this.#onTabMouseDown, { signal });
+      manual || tab.addEventListener('mousedown', this.#onTabMouseDown, { signal });
       this.#buttons.push(new Button(tab));
       addAttributeToken(panel, 'aria-labelledby', tab.id);
     });
@@ -235,8 +235,8 @@ export class Tabs {
     for (const panel of this.#panelElements) {
       panel.setAttribute('role', 'tabpanel');
       panel.style.setProperty('grid-area', '1 / 1');
-      !panel.hasAttribute('hidden') &&
-        !this.#hasFocusable(panel) &&
+      panel.hasAttribute('hidden') ||
+        this.#hasFocusable(panel) ||
         panel.setAttribute('tabindex', '0');
       panel.addEventListener('beforematch', this.#onPanelBeforeMatch, { signal });
     }
@@ -286,7 +286,7 @@ export class Tabs {
       return;
     }
 
-    !this.#settings.manual && tab.click();
+    this.#settings.manual || tab.click();
     this.#isAvoidedTab(tab) && tab.blur();
   };
 
@@ -327,9 +327,9 @@ export class Tabs {
     }
 
     for (const t of this.#tabElements) {
-      const isSelected = this.#bindings.get(t)?.tabs.some((t) => t === tab);
-      t.setAttribute('aria-selected', `${isSelected}`);
-      t.setAttribute('tabindex', isSelected && !this.#isAvoidedTab(t) ? '0' : '-1');
+      const shouldSelect = this.#bindings.get(t)?.tabs.some((t) => t === tab);
+      t.setAttribute('aria-selected', `${shouldSelect}`);
+      t.setAttribute('tabindex', shouldSelect && !this.#isAvoidedTab(t) ? '0' : '-1');
     }
 
     if (!this.#contentElement) {
