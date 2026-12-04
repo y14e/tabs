@@ -121,24 +121,9 @@ export class Tabs {
     this.#isDestroyed = true;
     this.#eventController?.abort();
     this.#eventController = null;
-
-    for (const cleanup of this.#cleanupsRovingTabIndex) {
-      cleanup();
-    }
-
-    this.#cleanupsRovingTabIndex.length = 0;
-
-    for (const button of this.#buttons) {
-      button.destroy();
-    }
-
-    this.#buttons.length = 0;
-
-    for (const indicator of this.#indicators) {
-      indicator.destroy(force);
-    }
-
-    this.#indicators.length = 0;
+    this.#cleanupsRovingTabIndex.map((c) => c()).length = 0;
+    this.#buttons.map((b) => b.destroy()).length = 0;
+    this.#indicators.map((i) => i.destroy()).length = 0;
 
     if (this.#animation) {
       if (!force) {
