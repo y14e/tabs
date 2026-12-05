@@ -282,16 +282,10 @@ export class Tabs {
   };
 
   #onContentAnimationFinish(): void {
-    for (const name of ['block-size', 'overflow'] as const) {
-      this.#contentElement?.style.removeProperty(name);
-    }
-
-    for (const panel of this.#panelElements) {
-      for (const name of ['content-visibility', 'opacity'] as const) {
-        panel.style.removeProperty(name);
-      }
-    }
-
+    (['block-size', 'overflow'] as const).map((n) => this.#contentElement?.style.removeProperty(n));
+    this.#panelElements.map((p) =>
+      (['content-visibility', 'opacity'] as const).map((n) => p.style.removeProperty(n)),
+    );
     this.#element.removeAttribute('data-tabs-animating');
   }
 
@@ -380,9 +374,7 @@ export class Tabs {
     );
 
     // Panel
-    for (const p of this.#panelElements) {
-      p.style.setProperty('opacity', p === panel ? '1' : '0');
-    }
+    this.#panelElements.map((p) => p.style.setProperty('opacity', p === panel ? '1' : '0'));
   }
 
   #createBinding(tabs: ReadonlyArray<HTMLElement>, panel: HTMLElement): Binding {
