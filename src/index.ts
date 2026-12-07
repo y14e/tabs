@@ -121,9 +121,9 @@ export class Tabs {
     this.#isDestroyed = true;
     this.#eventController?.abort();
     this.#eventController = null;
-    this.#cleanupsRovingTabIndex.map((c) => c()).length = 0;
-    this.#buttons.map((b) => b.destroy()).length = 0;
-    this.#indicators.map((i) => i.destroy()).length = 0;
+    this.#cleanupsRovingTabIndex.map((v) => v()).length = 0;
+    this.#buttons.map((v) => v.destroy()).length = 0;
+    this.#indicators.map((v) => v.destroy()).length = 0;
 
     if (this.#animation) {
       if (!force) {
@@ -282,10 +282,16 @@ export class Tabs {
   };
 
   #onContentAnimationFinish(): void {
-    (['block-size', 'overflow'] as const).map((n) => this.#contentElement?.style.removeProperty(n));
-    this.#panelElements.map((p) =>
-      (['content-visibility', 'opacity'] as const).map((n) => p.style.removeProperty(n)),
-    );
+    for (const name of ['block-size', 'overflow'] as const) {
+      this.#contentElement?.style.removeProperty(name);
+    }
+
+    for (const panel of this.#panelElements) {
+      for (const name of ['content-visibility', 'opacity'] as const) {
+        panel.style.removeProperty(name);
+      }
+    }
+
     this.#element.removeAttribute('data-tabs-animating');
   }
 
@@ -374,7 +380,9 @@ export class Tabs {
     );
 
     // Panel
-    this.#panelElements.map((p) => p.style.setProperty('opacity', p === panel ? '1' : '0'));
+    for (const p of this.#panelElements) {
+      p.style.setProperty('opacity', p === panel ? '1' : '0');
+    }
   }
 
   #createBinding(tabs: ReadonlyArray<HTMLElement>, panel: HTMLElement): Binding {
