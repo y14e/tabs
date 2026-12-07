@@ -71,7 +71,6 @@ export class Tabs {
     }
 
     this.#panelElements = [...this.#element.querySelectorAll<HTMLElement>(`${panel}${NOT_NESTED}`)];
-
     const { length } = this.#panelElements;
 
     if (!length) {
@@ -156,7 +155,12 @@ export class Tabs {
     saveAttributes(this.#listElements, ['aria-hidden', 'role', 'style']);
     saveAttributes(this.#tabElements, ['aria-controls', 'id', 'role', 'style', 'tabindex']);
     saveAttributes(this.#indicatorElements, 'style');
-    this.#contentElement && saveAttributes(this.#contentElement, 'style');
+
+    if (!this.#contentElement) {
+      return;
+    }
+
+    saveAttributes(this.#contentElement, 'style');
     saveAttributes(this.#panelElements, [
       'aria-controls',
       'aria-labelledby',
@@ -207,10 +211,6 @@ export class Tabs {
       style.setProperty('display', 'block');
       style.setProperty('position', 'absolute');
       this.#indicators.push(new Indicator(indicator, this.#settings));
-    }
-
-    if (!this.#contentElement) {
-      return;
     }
 
     const { style } = this.#contentElement;

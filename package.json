@@ -1,6 +1,6 @@
 {
   "name": "@y14e/tabs",
-  "version": "4.0.5",
+  "version": "4.0.6",
   "description": "WAI-ARIA compliant tabs pattern implementation in TypeScript",
   "keywords": [
     "a11y",
