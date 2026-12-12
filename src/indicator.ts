@@ -33,20 +33,20 @@ export class Indicator {
       return;
     }
 
-    const isHorizontal = this.#listElement.ariaOrientation !== 'vertical';
-    const position = `inset-${isHorizontal ? 'inline' : 'block'}-start`;
-    const size = `${isHorizontal ? 'inline' : 'block'}-size`;
     const tab = this.#listElement.querySelector('[aria-selected="true"]');
 
     if (!tab) {
       return;
     }
 
+    const isHorizontal = this.#listElement.ariaOrientation !== 'vertical';
+
     const { x: tx, y: ty, width: tw, height: th } = tab.getBoundingClientRect();
     const { x: lx, y: ly } = this.#listElement.getBoundingClientRect();
-    const { style } = this.#element;
-    style.setProperty(position, `${isHorizontal ? tx - lx : ty - ly}px`);
-    style.setProperty(size, `${isHorizontal ? tw : th}px`);
+    Object.assign(this.#element.style, {
+      [`${isHorizontal ? 'left' : 'top'}`]: `${isHorizontal ? tx - lx : ty - ly}px`,
+      [`${isHorizontal ? 'width' : 'height'}`]: `${isHorizontal ? tw : th}px`,
+    });
   };
 
   async destroy(force = false): Promise<void> {

@@ -207,15 +207,11 @@ export class Tabs {
       indicator
         .closest<HTMLElement>(this.#settings.selector.list)
         ?.style.setProperty('position', 'relative');
-      const { style } = indicator;
-      style.setProperty('display', 'block');
-      style.setProperty('position', 'absolute');
+      Object.assign(indicator.style, { display: 'block', position: 'absolute' });
       this.#indicators.push(new Indicator(indicator, this.#settings));
     }
 
-    const { style } = this.#contentElement;
-    style.setProperty('align-items', 'start');
-    style.setProperty('display', 'grid');
+    Object.assign(this.#contentElement.style, { alignItems: 'start', display: 'grid' });
 
     for (const panel of this.#panelElements) {
       panel.setAttribute('role', 'tabpanel');
@@ -323,8 +319,7 @@ export class Tabs {
 
     const size = this.#contentElement.offsetHeight;
     this.#element.setAttribute('data-tabs-animating', '');
-    const { style } = this.#contentElement;
-    style.setProperty('overflow', 'clip');
+    this.#contentElement.style.setProperty('overflow', 'clip');
     const panel = this.#bindings.get(tab)?.panel;
 
     if (!panel) {
@@ -332,9 +327,7 @@ export class Tabs {
     }
 
     for (const p of this.#panelElements) {
-      const { style } = p;
-      style.setProperty('content-visibility', 'visible');
-      style.setProperty('opacity', !p.hidden ? '1' : '0');
+      Object.assign(p.style, { contentVisibility: 'visible', opacity: !p.hidden ? '1' : '0' });
       p === panel && !this.#hasFocusable(p)
         ? p.setAttribute('tabindex', '0')
         : p.removeAttribute('tabindex');
