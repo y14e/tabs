@@ -309,8 +309,10 @@ export class Tabs {
 
     for (const t of this.#tabElements) {
       const shouldSelect = this.#bindings.get(t)?.tabs.some((t) => t === tab);
-      t.setAttribute('aria-selected', `${shouldSelect}`);
-      t.setAttribute('tabindex', shouldSelect && !this.#isAvoidedTab(t) ? '0' : '-1');
+      Object.assign(t, {
+        ariaSelected: `${shouldSelect}`,
+        tabIndex: shouldSelect && !this.#isAvoidedTab(t) ? '0' : '-1',
+      });
     }
 
     if (!this.#contentElement) {
