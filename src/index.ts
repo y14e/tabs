@@ -354,7 +354,7 @@ export class Tabs {
     this.#animation = animation;
 
     const cleanup = (): void => {
-      if (animation === this.#animation) {
+      if (this.#animation === animation) {
         this.#animation = null;
       }
     };
