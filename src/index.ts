@@ -19,8 +19,7 @@ export class Tabs {
   #contentElement!: HTMLElement | null;
   #panelElements!: HTMLElement[];
   #bindings = new WeakMap<HTMLElement, Binding>();
-  #eventController: AbortController | null = null;
-  #animationController: AbortController | null = null;
+  #controller: AbortController | null = null;
   #cleanupsRovingTabIndex: (() => void)[] = [];
   #animation: Animation | null = null;
   #buttons: Button[] = [];
@@ -118,8 +117,8 @@ export class Tabs {
     }
 
     this.#isDestroyed = true;
-    this.#eventController?.abort();
-    this.#eventController = null;
+    this.#controller?.abort();
+    this.#controller = null;
     this.#cleanupsRovingTabIndex.map((v) => v()).length = 0;
     this.#buttons.map((v) => v.destroy()).length = 0;
     this.#indicators.map((v) => v.destroy()).length = 0;
@@ -132,11 +131,10 @@ export class Tabs {
       }
 
       this.#animation.cancel();
+      this.#animation = null;
     }
 
     this.#onContentAnimationFinish();
-    this.#animationController?.abort();
-    this.#animationController = null;
     restoreAttributes([
       ...this.#listElements,
       ...this.#tabElements,
@@ -174,8 +172,8 @@ export class Tabs {
       manual,
       selector: { tab },
     } = this.#settings;
-    this.#eventController = new AbortController();
-    const { signal } = this.#eventController;
+    this.#controller = new AbortController();
+    const { signal } = this.#controller;
 
     this.#listElements.forEach((list, i) => {
       avoidDuplicates && i && list.setAttribute('aria-hidden', 'true');
@@ -352,15 +350,17 @@ export class Tabs {
       { duration: !isMatch ? duration : 0, easing: easing },
     );
     this.#animation = animation;
+    const controller = new AbortController();
 
     const cleanup = (): void => {
+      controller.abort();
+
       if (this.#animation === animation) {
         this.#animation = null;
       }
     };
 
-    this.#animationController = new AbortController();
-    const { signal } = this.#animationController;
+    const { signal } = controller;
     this.#animation.addEventListener('cancel', cleanup, { once: true, signal });
 
     this.#animation.addEventListener(
