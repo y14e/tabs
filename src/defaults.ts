@@ -1,14 +1,10 @@
 import type { TabsOptions as Options } from './types';
 
 export const defaults = {
-  animation: {
-    duration: 300,
-    easing: 'ease',
-  },
   avoidDuplicates: false,
   manual: false,
   selector: {
-    content: '[role="tablist"] + *',
+    content: '[data-tabs-content]',
     indicator: '[data-tabs-indicator]',
     list: '[role="tablist"]',
     panel: '[role="tabpanel"]',

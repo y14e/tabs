@@ -1,9 +1,9 @@
+import { restoreAttributes, saveAttributes } from '@y14e/attribute-utils';
 import type { TabsOptions as Options } from './types';
 
 export class Indicator {
   #element: HTMLElement;
   #listElement: HTMLElement | null = null;
-  #animation: Animation | null = null;
   #resizeObserver: ResizeObserver | null = null;
   #mutationObserver: MutationObserver | null = null;
 
@@ -15,6 +15,7 @@ export class Indicator {
       return;
     }
 
+    saveAttributes(this.#element, 'style');
     this.#resizeObserver = new ResizeObserver(this.#update);
     this.#resizeObserver.observe(this.#listElement);
     this.#mutationObserver = new MutationObserver(this.#update);
@@ -29,44 +30,46 @@ export class Indicator {
       return;
     }
 
+    const prefix = '--tabs-active-tab-';
+
     if (!this.#listElement) {
       return;
     }
 
+    const { left: ll, top: lt, right: lr, bottom: lb } = this.#listElement.getBoundingClientRect();
     const tab = this.#listElement.querySelector('[aria-selected="true"]');
 
     if (!tab) {
       return;
     }
 
-    const isHorizontal = this.#listElement.ariaOrientation !== 'vertical';
+    const {
+      left: tl,
+      top: tt,
+      right: tr,
+      bottom: tb,
+      width: tw,
+      height: th,
+    } = tab.getBoundingClientRect();
 
-    const { x: tx, y: ty, width: tw, height: th } = tab.getBoundingClientRect();
-    const { x: lx, y: ly } = this.#listElement.getBoundingClientRect();
-    Object.assign(this.#element.style, {
-      [`${isHorizontal ? 'left' : 'top'}`]: `${isHorizontal ? tx - lx : ty - ly}px`,
-      [`${isHorizontal ? 'width' : 'height'}`]: `${isHorizontal ? tw : th}px`,
-    });
+    for (const [prop, value] of Object.entries({
+      [`${prefix}left`]: `${tl - ll}px`,
+      [`${prefix}top`]: `${tt - lt}px`,
+      [`${prefix}right`]: `${lr - tr}px`,
+      [`${prefix}bottom`]: `${lb - tb}px`,
+      [`${prefix}width`]: `${tw}px`,
+      [`${prefix}height`]: `${th}px`,
+    })) {
+      this.#element.style.setProperty(prop, value);
+    }
   };
 
-  async destroy(force = false): Promise<void> {
+  destroy(): void {
     this.#resizeObserver?.disconnect();
     this.#resizeObserver = null;
     this.#mutationObserver?.disconnect();
     this.#mutationObserver = null;
-
-    if (!this.#animation) {
-      return;
-    }
-
-    if (!force) {
-      try {
-        await this.#animation.finished;
-      } catch {}
-    }
-
-    this.#animation.cancel();
-    this.#animation = null;
+    restoreAttributes(this.#element);
     this.#listElement = null;
   }
 }

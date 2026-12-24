@@ -1,8 +1,4 @@
 export interface TabsOptions {
-  animation: {
-    duration: number;
-    easing: string;
-  };
   avoidDuplicates: boolean;
   manual: boolean;
   selector: {

@@ -37,14 +37,10 @@ new Tabs(element, options);
 
 ```ts
 interface TabsOptions {
-  animation: {
-    duration: number;       // ms (default: 300)
-    easing: string;         // <easing-function> (default: 'ease')
-  };
   avoidDuplicates: boolean; // default: false
   manual: boolean;          // default: false
   selector: {
-    content: string;        // default: '[role="tablist"] + *'
+    content: string;        // default: '[data-tabs-content]'
     indicator: string;      // default: '[data-tabs-indicator]'
     list: string;           // default: '[role="tablist"]'
     panel: string;          // default: '[role="tabpanel"]'
@@ -65,9 +61,6 @@ Override the global default settings applied to all tabs instances.
 import { Tabs } from '@y14e/tabs';
 
 Tabs.defaults = {
-  animation: {
-    duration: 1000,
-  },
   manual: true,
 };
 
@@ -90,10 +83,8 @@ tabs.activate(tab);
 Destroys the instance and cleans up all event listeners.
 
 ```ts
-tabs.destroy(force);
-// => Promise<void>
-//
-// force (optional): If true, skips waiting for animations to finish.
+tabs.destroy();
+// => void
 ```
 
 ## Demo

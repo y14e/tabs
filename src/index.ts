@@ -1,3 +1,4 @@
+import { onAnimationsEnd } from '@y14e/animation';
 import { addAttributeToken, restoreAttributes, saveAttributes } from '@y14e/attribute-utils';
 import { generateBase62Random } from '@y14e/basen';
 import { Button } from '@y14e/button';
@@ -21,7 +22,6 @@ export class Tabs {
   #bindings = new WeakMap<HTMLElement, Binding>();
   #controller: AbortController | null = null;
   #cleanupsRovingTabIndex: (() => void)[] = [];
-  #animation: Animation | null = null;
   #buttons: Button[] = [];
   #indicators: Indicator[] = [];
   #isDestroyed = false;
@@ -38,11 +38,6 @@ export class Tabs {
 
     this.#element = element;
     this.#settings = resolveOptions(resolveOptions(defaults, Tabs.defaults), options);
-
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      this.#settings.animation.duration = 0;
-    }
-
     const { list, tab, indicator, content, panel } = this.#settings.selector;
     const NOT_NESTED = `:not(:scope ${panel} *)`;
     this.#listElements = [...this.#element.querySelectorAll<HTMLElement>(`${list}${NOT_NESTED}`)];
@@ -90,7 +85,7 @@ export class Tabs {
         return;
       }
 
-      const binding = this.#createBinding(tabsByIndex, panel);
+      const binding = { panel, tabs: tabsByIndex };
       this.#bindings.set(tab, binding);
       i < length && this.#bindings.set(panel, binding);
     });
@@ -103,7 +98,7 @@ export class Tabs {
       return;
     }
 
-    if (!this.#isValidTab(tab)) {
+    if (!tab.matches(this.#settings.selector.tab) || !this.#bindings.has(tab)) {
       console.warn('Invalid tab element');
       return;
     }
@@ -111,7 +106,7 @@ export class Tabs {
     this.#activate(tab);
   }
 
-  async destroy(force = false): Promise<void> {
+  destroy(): void {
     if (this.#isDestroyed) {
       return;
     }
@@ -122,26 +117,23 @@ export class Tabs {
     this.#cleanupsRovingTabIndex.map((v) => v()).length = 0;
     this.#buttons.map((v) => v.destroy()).length = 0;
     this.#indicators.map((v) => v.destroy()).length = 0;
+    this.#onContentAnimationsEnd();
+    restoreAttributes([...this.#listElements, ...this.#tabElements, ...this.#panelElements]);
 
-    if (this.#animation) {
-      if (!force) {
-        try {
-          await this.#animation.finished;
-        } catch {}
+    if (this.#contentElement) {
+      const { style } = this.#contentElement;
+
+      for (const prop of ['width', 'height'] as const) {
+        style.removeProperty(`--tabs-active-panel-${prop}`);
       }
 
-      this.#animation.cancel();
-      this.#animation = null;
+      style.cssText || this.#contentElement.removeAttribute('style');
     }
 
-    this.#onContentAnimationFinish();
-    restoreAttributes([
-      ...this.#listElements,
-      ...this.#tabElements,
-      ...this.#indicatorElements,
-      ...this.#panelElements,
-    ]);
-    this.#contentElement && restoreAttributes(this.#contentElement);
+    for (const panel of this.#panelElements) {
+      panel.removeAttribute('data-hidden');
+    }
+
     this.#listElements.length = 0;
     this.#tabElements.length = 0;
     this.#contentElement = null;
@@ -150,21 +142,18 @@ export class Tabs {
   }
 
   #initialize(): void {
-    saveAttributes(this.#listElements, ['aria-hidden', 'role', 'style']);
-    saveAttributes(this.#tabElements, ['aria-controls', 'id', 'role', 'style', 'tabindex']);
-    saveAttributes(this.#indicatorElements, 'style');
+    saveAttributes(this.#listElements, ['aria-hidden', 'role']);
+    saveAttributes(this.#tabElements, ['aria-controls', 'id', 'role', 'tabindex']);
 
     if (!this.#contentElement) {
       return;
     }
 
-    saveAttributes(this.#contentElement, 'style');
     saveAttributes(this.#panelElements, [
       'aria-controls',
       'aria-labelledby',
       'id',
       'role',
-      'style',
       'tabindex',
     ]);
     const {
@@ -176,7 +165,10 @@ export class Tabs {
     const { signal } = this.#controller;
 
     this.#listElements.forEach((list, i) => {
-      avoidDuplicates && i && list.setAttribute('aria-hidden', 'true');
+      if (avoidDuplicates && i) {
+        list.setAttribute('aria-hidden', 'true');
+      }
+
       list.setAttribute('role', 'tablist');
     });
 
@@ -188,35 +180,34 @@ export class Tabs {
         return;
       }
 
-      panel.id ||= `tabs-panel-${id}`;
+      panel.setAttribute('id', panel.id || `tabs-panel-${id}`);
       addAttributeToken(tab, 'aria-controls', panel.id);
-      tab.hasAttribute('aria-selected') || tab.setAttribute('aria-selected', 'false');
-      tab.id ||= `tabs-tab-${id}`;
+
+      if (!tab.hasAttribute('aria-selected')) {
+        tab.setAttribute('aria-selected', 'false');
+      }
+
+      tab.setAttribute('id', tab.id || `tabs-tab-${id}`);
       tab.setAttribute('role', 'tab');
-      this.#isFocusable(tab) || tab.style.setProperty('pointer-events', 'none');
       tab.addEventListener('click', this.#onTabClick, { signal });
       tab.addEventListener('focus', this.#onTabFocus, { signal });
       manual || tab.addEventListener('mousedown', this.#onTabMouseDown, { signal });
-      this.#buttons.push(new Button(tab));
+      this.#buttons.push(new Button(tab, { internal: true }));
       addAttributeToken(panel, 'aria-labelledby', tab.id);
     });
 
-    for (const indicator of this.#indicatorElements) {
-      indicator
-        .closest<HTMLElement>(this.#settings.selector.list)
-        ?.style.setProperty('position', 'relative');
-      Object.assign(indicator.style, { display: 'block', position: 'absolute' });
-      this.#indicators.push(new Indicator(indicator, this.#settings));
-    }
-
-    Object.assign(this.#contentElement.style, { alignItems: 'start', display: 'grid' });
+    this.#indicators = this.#indicatorElements.map((v) => new Indicator(v, this.#settings));
 
     for (const panel of this.#panelElements) {
+      if (!panel.hidden) {
+        if (this.#hasFocusable(panel)) {
+          panel.tabIndex = 0;
+        }
+      } else {
+        panel.setAttribute('data-hidden', '');
+      }
+
       panel.setAttribute('role', 'tabpanel');
-      panel.style.setProperty('grid-area', '1 / 1');
-      panel.hasAttribute('hidden') ||
-        this.#hasFocusable(panel) ||
-        panel.setAttribute('tabindex', '0');
       panel.addEventListener('beforematch', this.#onPanelBeforeMatch, { signal });
     }
 
@@ -237,10 +228,7 @@ export class Tabs {
       );
 
       for (const t of list.querySelectorAll<HTMLElement>(tab)) {
-        t.setAttribute(
-          'tabindex',
-          t.ariaSelected === 'true' && !this.#isAvoidedTab(t) ? '0' : '-1',
-        );
+        t.tabIndex = t.ariaSelected === 'true' && !this.#isAvoidedTab(t) ? 0 : -1;
       }
     }
 
@@ -275,18 +263,30 @@ export class Tabs {
     }
   };
 
-  #onContentAnimationFinish(): void {
-    for (const name of ['block-size', 'overflow'] as const) {
-      this.#contentElement?.style.removeProperty(name);
+  #onContentAnimationsEnd(): void {
+    for (const prop of ['width', 'height'] as const) {
+      this.#contentElement?.style.setProperty(`--tabs-active-panel-${prop}`, 'auto');
     }
 
     for (const panel of this.#panelElements) {
-      for (const name of ['content-visibility', 'opacity'] as const) {
-        panel.style.removeProperty(name);
+      const tab = this.#bindings.get(panel)?.tabs[0];
+
+      if (!tab) {
+        continue;
+      }
+
+      if (!panel.hasAttribute('data-hidden')) {
+        if (this.#isFocusable(tab)) {
+          panel.hidden = false;
+        }
+      } else {
+        if (this.#isFocusable(tab)) {
+          panel.setAttribute('hidden', 'until-found');
+        } else {
+          panel.hidden = true;
+        }
       }
     }
-
-    this.#element.removeAttribute('data-tabs-animating');
   }
 
   #onPanelBeforeMatch = (event: Event): void => {
@@ -297,91 +297,77 @@ export class Tabs {
     }
 
     const tab = this.#bindings.get(panel)?.tabs[0];
-    tab && this.#activate(tab, true);
+    tab && this.#activate(tab);
   };
 
-  #activate(tab: HTMLElement, isMatch = false): void {
+  #activate(tab: HTMLElement): void {
     if (tab.ariaSelected === 'true') {
       return;
     }
 
     for (const t of this.#tabElements) {
-      const shouldSelect = this.#bindings.get(t)?.tabs.some((t) => t === tab);
-      Object.assign(t, {
-        ariaSelected: `${shouldSelect}`,
-        tabIndex: shouldSelect && !this.#isAvoidedTab(t) ? '0' : '-1',
-      });
+      const shouldActivate = this.#bindings.get(t)?.tabs.some((tabElement) => tabElement === tab);
+      t.setAttribute('aria-selected', `${shouldActivate}`);
+      t.tabIndex = shouldActivate && !this.#isAvoidedTab(t) ? 0 : -1;
     }
 
     if (!this.#contentElement) {
       return;
     }
 
-    const size = this.#contentElement.offsetHeight;
-    this.#element.setAttribute('data-tabs-animating', '');
-    this.#contentElement.style.setProperty('overflow', 'clip');
+    // Precompute content sizes
+    const sizes = {
+      height: this.#contentElement.offsetHeight,
+      width: this.#contentElement.offsetWidth,
+    };
+
+    // Change panel attributes
     const panel = this.#bindings.get(tab)?.panel;
 
     if (!panel) {
       return;
     }
 
-    for (const p of this.#panelElements) {
-      Object.assign(p.style, { contentVisibility: 'visible', opacity: !p.hidden ? '1' : '0' });
-      p === panel && !this.#hasFocusable(p)
-        ? p.setAttribute('tabindex', '0')
-        : p.removeAttribute('tabindex');
-    }
-
     this.#panelElements.forEach((p, i) => {
-      if (p === panel) {
-        p.removeAttribute('hidden');
+      const tab = this.#tabElements[i];
+
+      // [data-hidden], [hidden]
+      if (tab && this.#isFocusable(tab)) {
+        if (p === panel) {
+          p.removeAttribute('data-hidden');
+          p.hidden = false;
+        } else {
+          p.setAttribute('data-hidden', '');
+        }
+      }
+
+      // [tabindex]
+      if (p === panel && !this.#hasFocusable(p)) {
+        p.tabIndex = 0;
       } else {
-        const tab = this.#tabElements[i];
-        tab && p.setAttribute('hidden', this.#isFocusable(tab) ? 'until-found' : '');
+        p.removeAttribute('tabindex');
       }
     });
 
-    // Content
-    this.#animation?.cancel();
-    const { duration, easing } = this.#settings.animation;
-    const animation = this.#contentElement.animate(
-      { blockSize: [`${size}px`, getComputedStyle(panel).getPropertyValue('block-size')] },
-      { duration: !isMatch ? duration : 0, easing: easing },
-    );
-    this.#animation = animation;
-    const controller = new AbortController();
+    // Animate content
+    const props = ['width', 'height'] as const;
+    const { style } = this.#contentElement;
+    const prefix = '--tabs-active-panel-';
 
-    const cleanup = (): void => {
-      controller.abort();
-
-      if (this.#animation === animation) {
-        this.#animation = null;
-      }
-    };
-
-    const { signal } = controller;
-    this.#animation.addEventListener('cancel', cleanup, { once: true, signal });
-
-    this.#animation.addEventListener(
-      'finish',
-      () => {
-        if (this.#animation === animation) {
-          this.#onContentAnimationFinish();
-          cleanup();
-        }
-      },
-      { once: true, signal },
-    );
-
-    // Panel
-    for (const p of this.#panelElements) {
-      p.style.setProperty('opacity', p === panel ? '1' : '0');
+    for (const prop of props) {
+      style.setProperty(`${prefix}${prop}`, `${sizes[prop]}px`);
     }
-  }
 
-  #createBinding(tabs: ReadonlyArray<HTMLElement>, panel: HTMLElement): Binding {
-    return { panel, tabs };
+    void this.#contentElement.offsetHeight; // Force reflow
+
+    for (const prop of props) {
+      style.setProperty(
+        `${prefix}${prop}`,
+        `${{ height: panel.scrollHeight, width: panel.scrollWidth }[prop]}px`,
+      );
+    }
+
+    onAnimationsEnd(this.#contentElement, this.#onContentAnimationsEnd.bind(this));
   }
 
   #hasFocusable(container: HTMLElement): boolean {
@@ -395,10 +381,6 @@ export class Tabs {
 
   #isFocusable(element: HTMLElement): boolean {
     return !element.hasAttribute('disabled');
-  }
-
-  #isValidTab(tab: HTMLElement): boolean {
-    return tab.matches(this.#settings.selector.tab) && this.#bindings.has(tab);
   }
 }
 
