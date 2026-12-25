@@ -278,10 +278,6 @@ export class Tabs {
       if (!panel.hasAttribute('data-hidden')) {
         if (this.#isFocusable(tab)) {
           panel.hidden = false;
-
-          if (!this.#hasFocusable(panel)) {
-            panel.tabIndex = 0;
-          }
         }
       } else {
         if (this.#isFocusable(tab)) {
@@ -289,8 +285,6 @@ export class Tabs {
         } else {
           panel.hidden = true;
         }
-
-        panel.removeAttribute('tabindex');
       }
     }
   }
@@ -334,18 +328,25 @@ export class Tabs {
       return;
     }
 
-    this.#panelElements.forEach((p, i) => {
-      const tab = this.#tabElements[i];
+    for (const p of this.#panelElements) {
+      const tab = this.#bindings.get(p)?.tabs[0];
 
       if (tab && this.#isFocusable(tab)) {
         if (p === panel) {
+          // Activate
           p.removeAttribute('data-hidden');
           p.hidden = false;
+
+          if (!this.#hasFocusable(p)) {
+            p.tabIndex = 0;
+          }
         } else {
+          // Deactivate
           p.setAttribute('data-hidden', '');
+          p.removeAttribute('tabindex');
         }
       }
-    });
+    }
 
     // Animate content
     const props = ['width', 'height'] as const;
