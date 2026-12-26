@@ -1,3 +1,4 @@
+import { onAnimationsEnd } from '@y14e/animation';
 import { restoreAttributes, saveAttributes } from '@y14e/attribute-utils';
 import type { TabsOptions as Options } from './types';
 
@@ -17,19 +18,39 @@ export class Indicator {
 
     saveAttributes(this.#element, 'style');
     this.#resizeObserver = new ResizeObserver(this.#update);
-    this.#resizeObserver.observe(this.#listElement);
-    this.#mutationObserver = new MutationObserver(this.#update);
+    const tab = this.#getActiveTab();
+
+    if (!tab) {
+      return;
+    }
+
+    this.#resizeObserver.observe(tab);
+    this.#mutationObserver = new MutationObserver(this.#onMutate);
     this.#mutationObserver.observe(this.#listElement, {
       attributeFilter: ['aria-selected'],
       subtree: true,
     });
   }
 
-  #update = (): void => {
-    if (!this.#element.checkVisibility()) {
+  #onAnimationsEnd = (): void => {
+    const tab = this.#getActiveTab();
+
+    if (!tab) {
       return;
     }
 
+    tab.append(this.#element);
+    this.#resizeObserver?.observe(tab);
+  };
+
+  #onMutate = (): void => {
+    this.#resizeObserver?.disconnect();
+    this.#listElement?.append(this.#element);
+    this.#update();
+    onAnimationsEnd(this.#element, this.#onAnimationsEnd);
+  };
+
+  #update = (): void => {
     const prefix = '--tabs-active-tab-';
 
     if (!this.#listElement) {
@@ -37,7 +58,7 @@ export class Indicator {
     }
 
     const { left: ll, top: lt, right: lr, bottom: lb } = this.#listElement.getBoundingClientRect();
-    const tab = this.#listElement.querySelector('[aria-selected="true"]');
+    const tab = this.#getActiveTab();
 
     if (!tab) {
       return;
@@ -72,4 +93,8 @@ export class Indicator {
     restoreAttributes(this.#element);
     this.#listElement = null;
   }
+
+  #getActiveTab = (): HTMLElement | null => {
+    return this.#listElement?.querySelector('[aria-selected="true"]') ?? null;
+  };
 }
