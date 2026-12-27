@@ -39,13 +39,13 @@ export class Indicator {
       return;
     }
 
-    tab.append(this.#element);
+    tab.prepend(this.#element);
     this.#resizeObserver?.observe(tab);
   };
 
   #onMutate = (): void => {
     this.#resizeObserver?.disconnect();
-    this.#listElement?.append(this.#element);
+    this.#listElement?.prepend(this.#element);
     this.#update();
     onAnimationsEnd(this.#element, this.#onAnimationsEnd);
   };
