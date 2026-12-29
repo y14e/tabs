@@ -103,7 +103,72 @@ export class Tabs {
       return;
     }
 
-    this.#activate(tab);
+    if (tab.ariaSelected === 'true') {
+      return;
+    }
+
+    for (const t of this.#tabElements) {
+      const shouldActivate = this.#bindings.get(t)?.tabs.some((tabElement) => tabElement === tab);
+      t.setAttribute('aria-selected', `${shouldActivate}`);
+      t.tabIndex = shouldActivate && !this.#isAvoidedTab(t) ? 0 : -1;
+    }
+
+    if (!this.#contentElement) {
+      return;
+    }
+
+    // Precompute content sizes
+    const sizes = {
+      height: this.#contentElement.offsetHeight,
+      width: this.#contentElement.offsetWidth,
+    };
+
+    // Change panel attributes
+    const { panel } = this.#bindings.get(tab) ?? {};
+
+    if (!panel) {
+      return;
+    }
+
+    for (const p of this.#panelElements) {
+      const tab = this.#bindings.get(p)?.tabs[0];
+
+      if (tab && this.#isFocusable(tab)) {
+        if (p === panel) {
+          // Activate
+          p.removeAttribute('data-hidden');
+          p.hidden = false;
+
+          if (!this.#hasFocusable(p)) {
+            p.tabIndex = 0;
+          }
+        } else {
+          // Deactivate
+          p.setAttribute('data-hidden', '');
+          p.removeAttribute('tabindex');
+        }
+      }
+    }
+
+    // Animate content
+    const props = ['width', 'height'] as const;
+    const { style } = this.#contentElement;
+    const prefix = '--tabs-active-panel-';
+
+    for (const prop of props) {
+      style.setProperty(`${prefix}${prop}`, `${sizes[prop]}px`);
+    }
+
+    void this.#contentElement.offsetHeight; // Force reflow
+
+    for (const prop of props) {
+      style.setProperty(
+        `${prefix}${prop}`,
+        `${{ height: panel.scrollHeight, width: panel.scrollWidth }[prop]}px`,
+      );
+    }
+
+    onAnimationsEnd(this.#contentElement, this.#onContentAnimationsEnd.bind(this));
   }
 
   destroy(): void {
@@ -243,7 +308,7 @@ export class Tabs {
       return;
     }
 
-    this.#activate(tab);
+    this.activate(tab);
   };
 
   #onTabFocus = (event: FocusEvent): void => {
@@ -297,84 +362,15 @@ export class Tabs {
     }
 
     const tab = this.#bindings.get(panel)?.tabs[0];
-    tab && this.#activate(tab);
+    tab && this.activate(tab);
   };
-
-  #activate(tab: HTMLElement): void {
-    if (tab.ariaSelected === 'true') {
-      return;
-    }
-
-    for (const t of this.#tabElements) {
-      const shouldActivate = this.#bindings.get(t)?.tabs.some((tabElement) => tabElement === tab);
-      t.setAttribute('aria-selected', `${shouldActivate}`);
-      t.tabIndex = shouldActivate && !this.#isAvoidedTab(t) ? 0 : -1;
-    }
-
-    if (!this.#contentElement) {
-      return;
-    }
-
-    // Precompute content sizes
-    const sizes = {
-      height: this.#contentElement.offsetHeight,
-      width: this.#contentElement.offsetWidth,
-    };
-
-    // Change panel attributes
-    const panel = this.#bindings.get(tab)?.panel;
-
-    if (!panel) {
-      return;
-    }
-
-    for (const p of this.#panelElements) {
-      const tab = this.#bindings.get(p)?.tabs[0];
-
-      if (tab && this.#isFocusable(tab)) {
-        if (p === panel) {
-          // Activate
-          p.removeAttribute('data-hidden');
-          p.hidden = false;
-
-          if (!this.#hasFocusable(p)) {
-            p.tabIndex = 0;
-          }
-        } else {
-          // Deactivate
-          p.setAttribute('data-hidden', '');
-          p.removeAttribute('tabindex');
-        }
-      }
-    }
-
-    // Animate content
-    const props = ['width', 'height'] as const;
-    const { style } = this.#contentElement;
-    const prefix = '--tabs-active-panel-';
-
-    for (const prop of props) {
-      style.setProperty(`${prefix}${prop}`, `${sizes[prop]}px`);
-    }
-
-    void this.#contentElement.offsetHeight; // Force reflow
-
-    for (const prop of props) {
-      style.setProperty(
-        `${prefix}${prop}`,
-        `${{ height: panel.scrollHeight, width: panel.scrollWidth }[prop]}px`,
-      );
-    }
-
-    onAnimationsEnd(this.#contentElement, this.#onContentAnimationsEnd.bind(this));
-  }
 
   #hasFocusable(container: HTMLElement): boolean {
     return hasFocusable(container, { skipVisibilityCheck: true });
   }
 
   #isAvoidedTab(tab: HTMLElement): boolean {
-    const tabs = this.#bindings.get(tab)?.tabs;
+    const { tabs } = this.#bindings.get(tab) ?? {};
     return !!tabs && this.#settings.avoidDuplicates && tabs.indexOf(tab) > 0;
   }
 
