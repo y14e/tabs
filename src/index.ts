@@ -38,16 +38,20 @@ export class Tabs {
 
     this.#element = element;
     this.#settings = resolveOptions(resolveOptions(defaults, Tabs.defaults), options);
-    const { list, tab, indicator, content, panel } = this.#settings.selector;
-    const NOT_NESTED = `:not(:scope ${panel} *)`;
-    this.#listElements = [...this.#element.querySelectorAll<HTMLElement>(`${list}${NOT_NESTED}`)];
+    const { selector } = this.#settings;
+    const NOT_NESTED = `:not(:scope ${selector.panel} *)`;
+    this.#listElements = [
+      ...this.#element.querySelectorAll<HTMLElement>(`${selector.list}${NOT_NESTED}`),
+    ];
 
     if (!this.#listElements.length) {
       console.warn('Missing list elements');
       return;
     }
 
-    this.#tabElements = [...this.#element.querySelectorAll<HTMLElement>(`${tab}${NOT_NESTED}`)];
+    this.#tabElements = [
+      ...this.#element.querySelectorAll<HTMLElement>(`${selector.tab}${NOT_NESTED}`),
+    ];
 
     if (!this.#tabElements.length) {
       console.warn('Missing tab elements');
@@ -55,16 +59,18 @@ export class Tabs {
     }
 
     this.#indicatorElements = [
-      ...this.#element.querySelectorAll<HTMLElement>(`${indicator}${NOT_NESTED}`),
+      ...this.#element.querySelectorAll<HTMLElement>(`${selector.indicator}${NOT_NESTED}`),
     ];
-    this.#contentElement = this.#element.querySelector<HTMLElement>(content);
+    this.#contentElement = this.#element.querySelector<HTMLElement>(selector.content);
 
     if (!this.#contentElement) {
       console.warn('Missing content element');
       return;
     }
 
-    this.#panelElements = [...this.#element.querySelectorAll<HTMLElement>(`${panel}${NOT_NESTED}`)];
+    this.#panelElements = [
+      ...this.#element.querySelectorAll<HTMLElement>(`${selector.panel}${NOT_NESTED}`),
+    ];
     const { length } = this.#panelElements;
 
     if (!length) {
@@ -93,13 +99,25 @@ export class Tabs {
     this.#initialize();
   }
 
-  activate(tab: HTMLElement): void {
+  activate(tab_or_panel: HTMLElement): void {
     if (this.#isDestroyed) {
       return;
     }
 
-    if (!tab.matches(this.#settings.selector.tab) || !this.#bindings.has(tab)) {
-      console.warn('Invalid tab element');
+    const { selector } = this.#settings;
+
+    if (
+      (!tab_or_panel.matches(selector.tab) && !tab_or_panel.matches(selector.panel)) ||
+      !this.#bindings.has(tab_or_panel)
+    ) {
+      console.warn('Invalid tab or panel element');
+      return;
+    }
+
+    const { tabs, panel } = this.#bindings.get(tab_or_panel) ?? {};
+    const tab = tabs?.[0];
+
+    if (!tab || !panel) {
       return;
     }
 
@@ -108,7 +126,7 @@ export class Tabs {
     }
 
     for (const t of this.#tabElements) {
-      const shouldActivate = this.#bindings.get(t)?.tabs.some((tabElement) => tabElement === tab);
+      const shouldActivate = this.#bindings.get(t)?.tabs.some((v) => v === tab);
       t.setAttribute('aria-selected', `${shouldActivate}`);
       t.tabIndex = shouldActivate && !this.#isAvoidedTab(t) ? 0 : -1;
     }
@@ -124,12 +142,6 @@ export class Tabs {
     };
 
     // Change panel attributes
-    const { panel } = this.#bindings.get(tab) ?? {};
-
-    if (!panel) {
-      return;
-    }
-
     for (const p of this.#panelElements) {
       const tab = this.#bindings.get(p)?.tabs[0];
 
@@ -221,11 +233,7 @@ export class Tabs {
       'role',
       'tabindex',
     ]);
-    const {
-      avoidDuplicates,
-      manual,
-      selector: { tab },
-    } = this.#settings;
+    const { avoidDuplicates, manual, selector } = this.#settings;
     this.#controller = new AbortController();
     const { signal } = this.#controller;
 
@@ -287,13 +295,13 @@ export class Tabs {
                 ? 'both'
                 : 'horizontal';
           },
-          selector: tab,
+          selector: selector.tab,
           wrap: true,
         }),
       );
 
-      for (const t of list.querySelectorAll<HTMLElement>(tab)) {
-        t.tabIndex = t.ariaSelected === 'true' && !this.#isAvoidedTab(t) ? 0 : -1;
+      for (const tab of list.querySelectorAll<HTMLElement>(selector.tab)) {
+        tab.tabIndex = tab.ariaSelected === 'true' && !this.#isAvoidedTab(tab) ? 0 : -1;
       }
     }
 
@@ -361,8 +369,7 @@ export class Tabs {
       return;
     }
 
-    const tab = this.#bindings.get(panel)?.tabs[0];
-    tab && this.activate(tab);
+    this.activate(panel);
   };
 
   #hasFocusable(container: HTMLElement): boolean {

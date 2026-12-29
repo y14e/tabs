@@ -72,10 +72,10 @@ new Tabs(root);
 ### `activate`
 
 ```ts
-tabs.activate(tab);
+tabs.activate(tab_or_panel);
 // => void
 //
-// tab: HTMLElement
+// tab_or_panel: HTMLElement
 ```
 
 ### `destroy`
