@@ -191,9 +191,12 @@ export class Tabs {
     this.#isDestroyed = true;
     this.#controller?.abort();
     this.#controller = null;
-    this.#cleanupsRovingTabIndex.map((v) => v()).length = 0;
-    this.#buttons.map((v) => v.destroy()).length = 0;
-    this.#indicators.map((v) => v.destroy()).length = 0;
+    this.#cleanupsRovingTabIndex.map((v) => v());
+    this.#cleanupsRovingTabIndex.length = 0;
+    this.#buttons.map((v) => v.destroy());
+    this.#buttons.length = 0;
+    this.#indicators.map((v) => v.destroy());
+    this.#indicators.length = 0;
     this.#onContentAnimationsEnd();
     restoreAttributes([...this.#listElements, ...this.#tabElements, ...this.#panelElements]);
 
