@@ -1,5 +1,4 @@
 import { onAnimationsEnd } from '@y14e/animation';
-import { restoreAttributes, saveAttributes } from '@y14e/attribute-utils';
 import type { TabsOptions as Options } from './types';
 
 export class Indicator {
@@ -16,7 +15,6 @@ export class Indicator {
       return;
     }
 
-    saveAttributes(this.#element, 'style');
     this.#resizeObserver = new ResizeObserver(this.#update);
     const tab = this.#getActiveTab();
 
@@ -90,7 +88,13 @@ export class Indicator {
     this.#resizeObserver = null;
     this.#mutationObserver?.disconnect();
     this.#mutationObserver = null;
-    restoreAttributes(this.#element);
+    const { style } = this.#element;
+
+    for (const prop of ['left', 'top', 'right', 'bottom', 'width', 'height'] as const) {
+      style.removeProperty(`--tabs-active-tab-${prop}`);
+    }
+
+    style.cssText || this.#element.removeAttribute('style');
     this.#listElement = null;
   }
 
