@@ -255,11 +255,7 @@ export class Tabs {
 
       panel.setAttribute('id', panel.id || `tabs-panel-${id}`);
       addAttributeToken(tab, 'aria-controls', panel.id);
-
-      if (!tab.hasAttribute('aria-selected')) {
-        tab.setAttribute('aria-selected', 'false');
-      }
-
+      tab.hasAttribute('aria-selected') || tab.setAttribute('aria-selected', 'false');
       tab.setAttribute('id', tab.id || `tabs-tab-${id}`);
       tab.setAttribute('role', 'tab');
       tab.addEventListener('click', this.#onTabClick, { signal });
