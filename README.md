@@ -40,10 +40,10 @@ interface TabsOptions {
   avoidDuplicates: boolean; // default: false
   manual: boolean;          // default: false
   selector: {
-    content: string;        // default: '[data-tabs-content]'
     indicator: string;      // default: '[data-tabs-indicator]'
     list: string;           // default: '[role="tablist"]'
     panel: string;          // default: '[role="tabpanel"]'
+    panels: string;         // default: '[data-tabs-panels]'
     tab: string;            // default: '[role="tab"]'
   };
 }

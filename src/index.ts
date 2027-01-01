@@ -17,7 +17,7 @@ export class Tabs {
   #listElements!: HTMLElement[];
   #tabElements!: HTMLElement[];
   #indicatorElements!: HTMLElement[];
-  #contentElement!: HTMLElement | null;
+  #panelsElement!: HTMLElement | null;
   #panelElements!: HTMLElement[];
   #bindings = new WeakMap<HTMLElement, Binding>();
   #controller: AbortController | null = null;
@@ -61,10 +61,10 @@ export class Tabs {
     this.#indicatorElements = [
       ...this.#element.querySelectorAll<HTMLElement>(`${selector.indicator}${NOT_NESTED}`),
     ];
-    this.#contentElement = this.#element.querySelector<HTMLElement>(selector.content);
+    this.#panelsElement = this.#element.querySelector<HTMLElement>(selector.panels);
 
-    if (!this.#contentElement) {
-      console.warn('Missing content element');
+    if (!this.#panelsElement) {
+      console.warn('Missing panels element');
       return;
     }
 
@@ -131,14 +131,14 @@ export class Tabs {
       t.tabIndex = shouldActivate && !this.#isAvoidedTab(t) ? 0 : -1;
     }
 
-    if (!this.#contentElement) {
+    if (!this.#panelsElement) {
       return;
     }
 
-    // Precompute content sizes
+    // Precompute panels sizes
     const sizes = {
-      height: this.#contentElement.offsetHeight,
-      width: this.#contentElement.offsetWidth,
+      height: this.#panelsElement.offsetHeight,
+      width: this.#panelsElement.offsetWidth,
     };
 
     // Change panel attributes
@@ -162,16 +162,16 @@ export class Tabs {
       }
     }
 
-    // Animate content
+    // Animate panels
     const props = ['width', 'height'] as const;
-    const { style } = this.#contentElement;
+    const { style } = this.#panelsElement;
     const prefix = '--tabs-active-panel-';
 
     for (const prop of props) {
       style.setProperty(`${prefix}${prop}`, `${sizes[prop]}px`);
     }
 
-    void this.#contentElement.offsetHeight; // Force reflow
+    void this.#panelsElement.offsetHeight; // Force reflow
 
     for (const prop of props) {
       style.setProperty(
@@ -180,7 +180,11 @@ export class Tabs {
       );
     }
 
-    onAnimationsEnd(this.#contentElement, this.#onContentAnimationsEnd.bind(this));
+    onAnimationsEnd(
+      this.#panelsElement,
+      this.#onPanelsAnimationsEnd.bind(this),
+      this.#controller?.signal,
+    );
   }
 
   destroy(): void {
@@ -197,17 +201,16 @@ export class Tabs {
     this.#buttons.length = 0;
     this.#indicators.forEach((v) => v.destroy());
     this.#indicators.length = 0;
-    this.#onContentAnimationsEnd();
     restoreAttributes([...this.#listElements, ...this.#tabElements, ...this.#panelElements]);
 
-    if (this.#contentElement) {
-      const { style } = this.#contentElement;
+    if (this.#panelsElement) {
+      const { style } = this.#panelsElement;
 
       for (const prop of ['width', 'height'] as const) {
         style.removeProperty(`--tabs-active-panel-${prop}`);
       }
 
-      style.cssText || this.#contentElement.removeAttribute('style');
+      style.cssText || this.#panelsElement.removeAttribute('style');
     }
 
     for (const panel of this.#panelElements) {
@@ -216,7 +219,7 @@ export class Tabs {
 
     this.#listElements.length = 0;
     this.#tabElements.length = 0;
-    this.#contentElement = null;
+    this.#panelsElement = null;
     this.#panelElements.length = 0;
     this.#element.removeAttribute('data-tabs-initialized');
   }
@@ -225,7 +228,7 @@ export class Tabs {
     saveAttributes(this.#listElements, ['aria-hidden', 'role']);
     saveAttributes(this.#tabElements, ['aria-controls', 'id', 'role', 'tabindex']);
 
-    if (!this.#contentElement) {
+    if (!this.#panelsElement) {
       return;
     }
 
@@ -339,9 +342,9 @@ export class Tabs {
     }
   };
 
-  #onContentAnimationsEnd(): void {
+  #onPanelsAnimationsEnd(): void {
     for (const prop of ['width', 'height'] as const) {
-      this.#contentElement?.style.setProperty(`--tabs-active-panel-${prop}`, 'auto');
+      this.#panelsElement?.style.setProperty(`--tabs-active-panel-${prop}`, 'auto');
     }
 
     for (const panel of this.#panelElements) {
