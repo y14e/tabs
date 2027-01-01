@@ -15,13 +15,13 @@ export function resolveOptions(defaults: Options, source: Partial<Options>): Opt
   };
 
   if (typeof merged.avoidDuplicates !== 'boolean') {
-    const avoidDuplicates = defaults.avoidDuplicates;
+    const { avoidDuplicates } = defaults;
     console.warn(`Invalid avoidDuplicates option. Fallback: ${avoidDuplicates}.`);
     merged.avoidDuplicates = avoidDuplicates;
   }
 
   if (typeof merged.manual !== 'boolean') {
-    const manual = defaults.manual;
+    const { manual } = defaults;
     console.warn(`Invalid manual option. Fallback: ${manual}.`);
     merged.manual = manual;
   }

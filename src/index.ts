@@ -127,7 +127,7 @@ export class Tabs {
 
     for (const t of this.#tabElements) {
       const shouldActivate = this.#bindings.get(t)?.tabs.some((v) => v === tab);
-      t.setAttribute('aria-selected', `${shouldActivate}`);
+      t.ariaSelected = `${shouldActivate}`;
       t.tabIndex = shouldActivate && !this.#isAvoidedTab(t) ? 0 : -1;
     }
 
@@ -191,11 +191,11 @@ export class Tabs {
     this.#isDestroyed = true;
     this.#controller?.abort();
     this.#controller = null;
-    this.#cleanupsRovingTabIndex.map((v) => v());
+    this.#cleanupsRovingTabIndex.forEach((v) => v());
     this.#cleanupsRovingTabIndex.length = 0;
-    this.#buttons.map((v) => v.destroy());
+    this.#buttons.forEach((v) => v.destroy());
     this.#buttons.length = 0;
-    this.#indicators.map((v) => v.destroy());
+    this.#indicators.forEach((v) => v.destroy());
     this.#indicators.length = 0;
     this.#onContentAnimationsEnd();
     restoreAttributes([...this.#listElements, ...this.#tabElements, ...this.#panelElements]);
@@ -242,10 +242,10 @@ export class Tabs {
 
     this.#listElements.forEach((list, i) => {
       if (avoidDuplicates && i) {
-        list.setAttribute('aria-hidden', 'true');
+        list.ariaHidden = 'true';
       }
 
-      list.setAttribute('role', 'tablist');
+      list.role = 'tablist';
     });
 
     this.#tabElements.forEach((tab, i) => {
@@ -256,11 +256,15 @@ export class Tabs {
         return;
       }
 
-      panel.setAttribute('id', panel.id || `tabs-panel-${id}`);
+      panel.id ||= `tabs-panel-${id}`;
       addAttributeToken(tab, 'aria-controls', panel.id);
-      tab.hasAttribute('aria-selected') || tab.setAttribute('aria-selected', 'false');
-      tab.setAttribute('id', tab.id || `tabs-tab-${id}`);
-      tab.setAttribute('role', 'tab');
+
+      if (!tab.hasAttribute('aria-selected')) {
+        tab.ariaSelected = 'false';
+      }
+
+      tab.id ||= `tabs-tab-${id}`;
+      tab.role = 'tab';
       tab.addEventListener('click', this.#onTabClick, { signal });
       tab.addEventListener('focus', this.#onTabFocus, { signal });
       manual || tab.addEventListener('mousedown', this.#onTabMouseDown, { signal });
@@ -279,7 +283,7 @@ export class Tabs {
         panel.setAttribute('data-hidden', '');
       }
 
-      panel.setAttribute('role', 'tabpanel');
+      panel.role = 'tabpanel';
       panel.addEventListener('beforematch', this.#onPanelBeforeMatch, { signal });
     }
 
@@ -353,7 +357,7 @@ export class Tabs {
         }
       } else {
         if (this.#isFocusable(tab)) {
-          panel.setAttribute('hidden', 'until-found');
+          panel.hidden = 'until-found';
         } else {
           panel.hidden = true;
         }
