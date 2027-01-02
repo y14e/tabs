@@ -125,14 +125,25 @@ export class Tabs {
       return;
     }
 
+    if (!this.#panelsElement) {
+      return;
+    }
+
+    /*/
+    const or = this.#tabElements
+      .find((v) => v.ariaSelected === 'true')
+      ?.getBoundingClientRect() ?? { x: Infinity, y: Infinity };
+    const nr = tab.getBoundingClientRect();
+    this.#panelsElement.setAttribute(
+      'data-activation-direction',
+      `${nr.x !== or.x ? (nr.x < or.x ? 'left' : 'right') : ''} ${nr.y !== or.y ? (nr.y < or.y ? 'up' : 'down') : ''}`.trim(),
+    );
+    //*/
+
     for (const t of this.#tabElements) {
       const shouldActivate = this.#bindings.get(t)?.tabs.some((v) => v === tab);
       t.ariaSelected = `${shouldActivate}`;
       t.tabIndex = shouldActivate && !this.#isAvoidedTab(t) ? 0 : -1;
-    }
-
-    if (!this.#panelsElement) {
-      return;
     }
 
     // Precompute panels sizes
@@ -163,7 +174,7 @@ export class Tabs {
     }
 
     // Animate panels
-    const props = ['width', 'height'] as const;
+    const props = ['height', 'width'] as const;
     const { style } = this.#panelsElement;
     const prefix = '--tabs-active-panel-';
 
@@ -205,11 +216,8 @@ export class Tabs {
 
     if (this.#panelsElement) {
       const { style } = this.#panelsElement;
-
-      for (const prop of ['width', 'height'] as const) {
-        style.removeProperty(`--tabs-active-panel-${prop}`);
-      }
-
+      style.removeProperty('--tabs-active-panel-height');
+      style.removeProperty('--tabs-active-panel-width');
       style.cssText || this.#panelsElement.removeAttribute('style');
     }
 
@@ -343,9 +351,12 @@ export class Tabs {
   };
 
   #onPanelsAnimationsEnd(): void {
-    for (const prop of ['width', 'height'] as const) {
-      this.#panelsElement?.style.setProperty(`--tabs-active-panel-${prop}`, 'auto');
+    if (!this.#panelsElement) {
+      return;
     }
+
+    this.#panelsElement.style.setProperty('--tabs-active-panel-height', 'auto');
+    this.#panelsElement.style.setProperty('--tabs-active-panel-width', 'auto');
 
     for (const panel of this.#panelElements) {
       const tab = this.#bindings.get(panel)?.tabs[0];
