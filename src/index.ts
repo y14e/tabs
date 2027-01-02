@@ -146,19 +146,14 @@ export class Tabs {
       t.tabIndex = shouldActivate && !this.#isAvoidedTab(t) ? 0 : -1;
     }
 
-    // Precompute panels sizes
-    const sizes = {
-      height: this.#panelsElement.offsetHeight,
-      width: this.#panelsElement.offsetWidth,
-    };
+    const height = this.#panelsElement.offsetHeight;
+    const width = this.#panelsElement.offsetWidth;
 
-    // Change panel attributes
     for (const p of this.#panelElements) {
       const tab = this.#bindings.get(p)?.tabs[0];
 
       if (tab && this.#isFocusable(tab)) {
         if (p === panel) {
-          // Activate
           p.removeAttribute('data-hidden');
           p.hidden = false;
 
@@ -166,30 +161,18 @@ export class Tabs {
             p.tabIndex = 0;
           }
         } else {
-          // Deactivate
           p.setAttribute('data-hidden', '');
           p.removeAttribute('tabindex');
         }
       }
     }
 
-    // Animate panels
-    const props = ['height', 'width'] as const;
     const { style } = this.#panelsElement;
-    const prefix = '--tabs-active-panel-';
-
-    for (const prop of props) {
-      style.setProperty(`${prefix}${prop}`, `${sizes[prop]}px`);
-    }
-
+    style.setProperty('--tabs-active-panel-height', `${height}px`);
+    style.setProperty('--tabs-active-panel-width', `${width}px`);
     void this.#panelsElement.offsetHeight; // Force reflow
-
-    for (const prop of props) {
-      style.setProperty(
-        `${prefix}${prop}`,
-        `${{ height: panel.scrollHeight, width: panel.scrollWidth }[prop]}px`,
-      );
-    }
+    style.setProperty('--tabs-active-panel-height', `${panel.scrollHeight}px`);
+    style.setProperty('--tabs-active-panel-width', `${panel.scrollWidth}px`);
 
     onAnimationsEnd(
       this.#panelsElement,

@@ -55,29 +55,22 @@ export class Indicator {
       return;
     }
 
-    const { left: ll, top: lt, right: lr, bottom: lb } = this.#listElement.getBoundingClientRect();
+    const l = this.#listElement.getBoundingClientRect();
     const tab = this.#getActiveTab();
 
     if (!tab) {
       return;
     }
 
-    const {
-      left: tl,
-      top: tt,
-      right: tr,
-      bottom: tb,
-      width: tw,
-      height: th,
-    } = tab.getBoundingClientRect();
+    const t = tab.getBoundingClientRect();
 
     for (const [prop, value] of Object.entries({
-      [`${prefix}left`]: `${tl - ll}px`,
-      [`${prefix}top`]: `${tt - lt}px`,
-      [`${prefix}right`]: `${lr - tr}px`,
-      [`${prefix}bottom`]: `${lb - tb}px`,
-      [`${prefix}width`]: `${tw}px`,
-      [`${prefix}height`]: `${th}px`,
+      [`${prefix}bottom`]: `${l.bottom - t.bottom}px`,
+      [`${prefix}height`]: `${t.height}px`,
+      [`${prefix}left`]: `${t.x - l.x}px`,
+      [`${prefix}right`]: `${l.right - t.right}px`,
+      [`${prefix}top`]: `${t.y - l.y}px`,
+      [`${prefix}width`]: `${t.width}px`,
     })) {
       this.#element.style.setProperty(prop, value);
     }
@@ -90,7 +83,7 @@ export class Indicator {
     this.#mutationObserver = null;
     const { style } = this.#element;
 
-    for (const prop of ['left', 'top', 'right', 'bottom', 'width', 'height'] as const) {
+    for (const prop of ['bottom', 'height', 'left', 'right', 'top', 'width'] as const) {
       style.removeProperty(`--tabs-active-tab-${prop}`);
     }
 
