@@ -121,7 +121,7 @@ export class Tabs {
       return;
     }
 
-    if (tab.ariaSelected === 'true') {
+    if (!this.#isFocusable(tab) || tab.ariaSelected === 'true') {
       return;
     }
 
@@ -129,19 +129,10 @@ export class Tabs {
       return;
     }
 
-    /*/
-    const or = this.#tabElements
-      .find((v) => v.ariaSelected === 'true')
-      ?.getBoundingClientRect() ?? { x: Infinity, y: Infinity };
-    const nr = tab.getBoundingClientRect();
-    this.#panelsElement.setAttribute(
-      'data-activation-direction',
-      `${nr.x !== or.x ? (nr.x < or.x ? 'left' : 'right') : ''} ${nr.y !== or.y ? (nr.y < or.y ? 'up' : 'down') : ''}`.trim(),
-    );
-    //*/
+    this.#setActivationDirection(tab);
 
     for (const t of this.#tabElements) {
-      const shouldActivate = this.#bindings.get(t)?.tabs.some((v) => v === tab);
+      const shouldActivate = this.#bindings.get(t)?.panel === panel;
       t.ariaSelected = `${shouldActivate}`;
       t.tabIndex = shouldActivate && !this.#isAvoidedTab(t) ? 0 : -1;
     }
@@ -149,22 +140,31 @@ export class Tabs {
     const height = this.#panelsElement.offsetHeight;
     const width = this.#panelsElement.offsetWidth;
 
-    for (const p of this.#panelElements) {
-      const tab = this.#bindings.get(p)?.tabs[0];
+    for (const p of this.#panelElements.filter((v) => v.hasAttribute('data-active'))) {
+      this.#setStateAttributes(p, false);
+      p.setAttribute('data-ending-style', '');
+      p.removeAttribute('tabindex');
+      onAnimationsEnd(p, this.#onPanelDeactivate.bind(this), this.#controller?.signal);
+    }
 
-      if (tab && this.#isFocusable(tab)) {
-        if (p === panel) {
-          p.removeAttribute('data-hidden');
-          p.hidden = false;
+    const isDeactivating = panel.hasAttribute('data-ending-style');
+    panel.removeAttribute('data-ending-style');
+    this.#setStateAttributes(panel, true);
+    panel.hidden = false;
 
-          if (!this.#hasFocusable(p)) {
-            p.tabIndex = 0;
-          }
-        } else {
-          p.setAttribute('data-hidden', '');
-          p.removeAttribute('tabindex');
-        }
-      }
+    if (!this.#hasFocusable(panel)) {
+      panel.tabIndex = 0;
+    }
+
+    if (!isDeactivating) {
+      panel.setAttribute('data-starting-style', '');
+      const { style } = panel;
+      const property = style.transitionProperty;
+      const priority = style.getPropertyPriority('transition-property');
+      style.setProperty('transition-property', 'none', 'important');
+      void panel.offsetHeight;
+      panel.removeAttribute('data-starting-style');
+      style.setProperty('transition-property', property, priority);
     }
 
     const { style } = this.#panelsElement;
@@ -202,10 +202,6 @@ export class Tabs {
       style.removeProperty('--tabs-active-panel-height');
       style.removeProperty('--tabs-active-panel-width');
       style.cssText || this.#panelsElement.removeAttribute('style');
-    }
-
-    for (const panel of this.#panelElements) {
-      panel.removeAttribute('data-hidden');
     }
 
     this.#listElements.length = 0;
@@ -269,12 +265,10 @@ export class Tabs {
     this.#indicators = this.#indicatorElements.map((v) => new Indicator(v, this.#settings));
 
     for (const panel of this.#panelElements) {
-      if (!panel.hidden) {
-        if (!this.#hasFocusable(panel)) {
-          panel.tabIndex = 0;
-        }
-      } else {
-        panel.setAttribute('data-hidden', '');
+      this.#setStateAttributes(panel, !panel.hidden);
+
+      if (!panel.hidden && !this.#hasFocusable(panel)) {
+        panel.tabIndex = 0;
       }
 
       panel.role = 'tabpanel';
@@ -340,26 +334,6 @@ export class Tabs {
 
     this.#panelsElement.style.setProperty('--tabs-active-panel-height', 'auto');
     this.#panelsElement.style.setProperty('--tabs-active-panel-width', 'auto');
-
-    for (const panel of this.#panelElements) {
-      const tab = this.#bindings.get(panel)?.tabs[0];
-
-      if (!tab) {
-        continue;
-      }
-
-      if (!panel.hasAttribute('data-hidden')) {
-        if (this.#isFocusable(tab)) {
-          panel.hidden = false;
-        }
-      } else {
-        if (this.#isFocusable(tab)) {
-          panel.hidden = 'until-found';
-        } else {
-          panel.hidden = true;
-        }
-      }
-    }
   }
 
   #onPanelBeforeMatch = (event: Event): void => {
@@ -372,6 +346,16 @@ export class Tabs {
     this.activate(panel);
   };
 
+  #onPanelDeactivate(panel: HTMLElement): void {
+    if (!panel.hasAttribute('data-ending-style')) {
+      return;
+    }
+
+    panel.removeAttribute('data-ending-style');
+    const tab = this.#bindings.get(panel)?.tabs[0];
+    panel.hidden = tab && this.#isFocusable(tab) ? 'until-found' : true;
+  }
+
   #hasFocusable(container: HTMLElement): boolean {
     return hasFocusable(container, { skipVisibilityCheck: true });
   }
@@ -383,6 +367,23 @@ export class Tabs {
 
   #isFocusable(element: HTMLElement): boolean {
     return !element.hasAttribute('disabled');
+  }
+
+  #setActivationDirection(tab: HTMLElement): void {
+    const o = this.#tabElements.find((v) => v.ariaSelected === 'true')?.getBoundingClientRect() ?? {
+      x: Infinity,
+      y: Infinity,
+    };
+    const n = tab.getBoundingClientRect();
+    this.#panelsElement?.setAttribute(
+      'data-activation-direction',
+      `${n.x !== o.x ? (n.x < o.x ? 'left' : 'right') : ''} ${n.y !== o.y ? (n.y < o.y ? 'up' : 'down') : ''}`.trim(),
+    );
+  }
+
+  #setStateAttributes(panel: HTMLElement, isActive: boolean): void {
+    panel.toggleAttribute('data-active', isActive);
+    panel.toggleAttribute('data-inactive', !isActive);
   }
 }
 
